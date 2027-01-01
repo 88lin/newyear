@@ -261,6 +261,25 @@
           if (vis) shown++;
         });
 
+        var foldBtn = document.getElementById("hb-fold-btn");
+        var foldN = grid.getAttribute("data-fold") ? parseInt(grid.getAttribute("data-fold"), 10) : 0;
+        if (foldN && !q && activeFilter !== "all") {
+          var seenShown = 0;
+          sorted.forEach(function (c) {
+            if (c.classList.contains("hidden")) return;
+            seenShown++;
+            if (seenShown > foldN && !grid.hasAttribute("data-expanded")) {
+              c.classList.add("hidden");
+            }
+          });
+          if (foldBtn) {
+            foldBtn.classList.toggle("hidden", shown <= foldN);
+            foldBtn.textContent = grid.hasAttribute("data-expanded") ? "收起列表 ▴" : ("展开全部 " + shown + " 场 ▾");
+          }
+        } else if (foldBtn) {
+          foldBtn.classList.add("hidden");
+        }
+
         var cntEl = document.getElementById("hb-shown-count");
         if (cntEl) cntEl.textContent = String(shown);
         var emptyEl = document.getElementById("hb-empty");
@@ -269,8 +288,14 @@
     }
 
     document.addEventListener("click", function (e) {
-      var t = e.target && e.target.closest ? e.target.closest("[data-hb-filter],[data-hb-copy],[data-remind]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-hb-filter],[data-hb-copy],[data-remind],[data-hb-fold-toggle]") : null;
       if (!t) return;
+      if (t.hasAttribute("data-hb-fold-toggle")) {
+        if (grid.hasAttribute("data-expanded")) grid.removeAttribute("data-expanded");
+        else grid.setAttribute("data-expanded", "1");
+        updateCountdowns();
+        return;
+      }
       if (t.hasAttribute("data-hb-filter")) {
         activeFilter = t.getAttribute("data-hb-filter");
         Array.prototype.forEach.call(document.querySelectorAll("[data-hb-filter]"), function (b) {

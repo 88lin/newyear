@@ -7,13 +7,10 @@
 
     var search = document.getElementById("wish-search");
     var tagChips = document.querySelectorAll(".chip[data-tag]");
-    var sceneTabs = document.querySelectorAll(".scene-tab[data-jump-scene]");
-    var hasTabs = sceneTabs.length > 0;
-    var blocks = Array.prototype.slice.call(scopeRoot.querySelectorAll(hasTabs ? "[data-scene-block]" : "[data-scene-section]"));
+    var secBlocks = Array.prototype.slice.call(scopeRoot.querySelectorAll("[data-scene-section]"));
     var activeTag = "all";
-    var activeScene = "all";
 
-    function cardMatches(card, q) {
+    function matches(card, q) {
       var tag = card.getAttribute("data-tag") || "";
       var hay = ((card.getAttribute("data-short") || "") + " " + (card.getAttribute("data-long") || "") + " " + tag + " " + (card.getAttribute("data-scene-name") || "")).toLowerCase();
       return (activeTag === "all" || tag === activeTag) && (!q || hay.indexOf(q) !== -1);
@@ -23,34 +20,49 @@
       var q = search ? search.value.trim().toLowerCase() : "";
       var shown = 0;
 
-      if (hasTabs) {
-        blocks.forEach(function (blk) {
-          var inScene = activeScene === "all" || blk.getAttribute("data-scene-block") === activeScene;
-          var cards = blk.querySelectorAll(".wish-card[data-short]");
-          var visInBlk = 0;
-          Array.prototype.forEach.call(cards, function (card) {
-            var vis = cardMatches(card, q);
-            card.classList.toggle("hidden", !vis);
-            if (vis) visInBlk++;
+      if (secBlocks.length > 1) {
+        // hub page: per-section fold (data-fold), bypassed by search or tag filter
+        secBlocks.forEach(function (sec) {
+          var list = sec.querySelector(".wish-list");
+          var cards = Array.prototype.slice.call(sec.querySelectorAll(".wish-card[data-short]"));
+          var mTotal = 0, mVis = 0;
+          var foldN = list && list.getAttribute("data-fold") ? parseInt(list.getAttribute("data-fold"), 10) : 0;
+          var exp = list ? list.hasAttribute("data-expanded") : false;
+          var foldOn = foldN && !q && activeTag === "all" && !exp;
+          cards.forEach(function (c) {
+            var m = matches(c, q);
+            if (m) mTotal++;
+            var show = m && (!foldOn || mVis < foldN);
+            if (show) mVis++;
+            c.classList.toggle("hidden", !show);
           });
-          var showBlk = inScene && visInBlk > 0;
-          blk.classList.toggle("hidden", !showBlk);
-          var cntEl = blk.querySelector("[data-blk-visible]");
-          if (cntEl) cntEl.textContent = String(inScene ? visInBlk : 0);
-          if (inScene) shown += visInBlk;
+          sec.classList.toggle("hidden", mTotal === 0);
+          shown += mVis;
+          var btn = sec.querySelector("[data-expand-sec]");
+          if (btn) {
+            btn.classList.toggle("hidden", !foldN || mTotal <= foldN || !!q || activeTag !== "all");
+            btn.textContent = exp ? "收起 ▴" : ("展开本类全部 " + mTotal + " 条 ▾");
+          }
         });
       } else {
-        var cards = scopeRoot.querySelectorAll(".wish-card[data-short]");
-        Array.prototype.forEach.call(cards, function (card) {
-          var vis = cardMatches(card, q);
-          card.classList.toggle("hidden", !vis);
-          if (vis) shown++;
+        // single scene detail page: one list with optional data-fold
+        var list = scopeRoot.querySelector(".wish-list[data-fold]") || scopeRoot.querySelector(".wish-list");
+        var foldN1 = list && list.getAttribute("data-fold") ? parseInt(list.getAttribute("data-fold"), 10) : 0;
+        var exp1 = list ? list.hasAttribute("data-expanded") : true;
+        var foldOn1 = foldN1 && !q && activeTag === "all" && !exp1;
+        var mCount = 0, vCount = 0;
+        Array.prototype.forEach.call(scopeRoot.querySelectorAll(".wish-card[data-short]"), function (card) {
+          var m = matches(card, q);
+          if (m) mCount++;
+          var show = m && (!foldOn1 || vCount < foldN1);
+          if (show) vCount++;
+          card.classList.toggle("hidden", !show);
         });
-        if (blocks.length > 1) {
-          blocks.forEach(function (blk) {
-            var any = blk.querySelectorAll(".wish-card:not(.hidden)").length > 0;
-            blk.classList.toggle("hidden", !any);
-          });
+        shown = vCount;
+        var wfb = document.getElementById("wish-fold-btn");
+        if (wfb) {
+          wfb.classList.toggle("hidden", !(foldN1 && mCount > foldN1 && !q && activeTag === "all"));
+          wfb.textContent = exp1 ? "收起文案 ▴" : ("展开全部 " + mCount + " 条文案 ▾");
         }
       }
 
@@ -60,16 +72,7 @@
       if (empty) empty.classList.toggle("hidden", shown > 0);
     }
 
-    if (search) search.addEventListener("input", function () {
-      if (hasTabs && search.value.trim()) {
-        activeScene = "all";
-        Array.prototype.forEach.call(sceneTabs, function (t) {
-          t.classList.toggle("active", t.getAttribute("data-jump-scene") === "all");
-        });
-      }
-      applyFilter();
-    });
-
+    if (search) search.addEventListener("input", applyFilter);
     Array.prototype.forEach.call(tagChips, function (chip) {
       chip.addEventListener("click", function () {
         activeTag = chip.getAttribute("data-tag");
@@ -78,23 +81,30 @@
       });
     });
 
-    Array.prototype.forEach.call(sceneTabs, function (tab) {
-      tab.addEventListener("click", function () {
-        activeScene = tab.getAttribute("data-jump-scene") || "all";
-        Array.prototype.forEach.call(sceneTabs, function (t) { t.classList.toggle("active", t === tab); });
+    scopeRoot.addEventListener("click", function (e) {
+      var sb = e.target.closest("[data-expand-sec]");
+      if (sb) {
+        var sec = sb.closest("[data-scene-section]");
+        var list = sec && sec.querySelector(".wish-list");
+        if (!list) return;
+        if (list.hasAttribute("data-expanded")) list.removeAttribute("data-expanded");
+        else list.setAttribute("data-expanded", "1");
         applyFilter();
-      });
+      }
     });
 
-    var copyAll = document.getElementById("btn-copy-visible");
-    if (copyAll) {
-      copyAll.addEventListener("click", function () {
-        var vis = scopeRoot.querySelectorAll(".wish-card:not(.hidden) .wish-text");
-        var arr = [];
-        Array.prototype.forEach.call(vis, function (p, i) { if (i < 30 && p.textContent.trim()) arr.push((i + 1) + ". " + p.textContent.trim()); });
-        if (arr.length) window.YS.copy(arr.join("\n"), "已复制当前筛选出的 " + arr.length + " 条文案");
+    var wfb = document.getElementById("wish-fold-btn");
+    if (wfb) {
+      wfb.addEventListener("click", function () {
+        var list = scopeRoot.querySelector(".wish-list[data-fold]");
+        if (!list) return;
+        if (list.hasAttribute("data-expanded")) list.removeAttribute("data-expanded");
+        else list.setAttribute("data-expanded", "1");
+        applyFilter();
       });
     }
+
+    applyFilter();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

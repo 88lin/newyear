@@ -163,15 +163,13 @@ function topbar(active, depth) {
     { href: `${rel}bainian/`, label: "拜年话术", key: "bainian" },
     { href: `${rel}xing/`, label: "姓氏头像", key: "xing" },
     { href: `${rel}hongbao/`, label: "红包封面", key: "hongbao" },
-    { href: `${rel}faq/`, label: "问答库", key: "faq" },
+    { href: `${rel}faq/`, label: "高频问答", key: "faq" },
   ];
-  const custHref = depth === 0 && active === "home" ? "#sec-customizer" : `${rel}index.html#sec-customizer`;
   return `<header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="${rel}index.html"><span class="brand-badge">吉</span>新年体面局</a>
+    <a class="brand" href="${rel}index.html"><span class="brand-mark">吉</span>新年体面局<span class="brand-sub">2027 丁未羊年 · 分寸话术与姓氏字标</span></a>
     <nav class="nav" aria-label="主导航">
-      ${items.map((it) => `<a href="${it.href}"${it.key === active ? ' class="active" aria-current="page"' : ""}>${it.label}</a>`).join("\n      ")}
-      <a class="nav-cta" href="${custHref}">定制话术</a>
+      ${items.map((it) => `<a href="${it.href}"${it.key === active ? ' class="active"' : ""}>${it.label}</a>`).join("\n      ")}
     </nav>
   </div>
 </header>`;
@@ -195,19 +193,13 @@ function footer(depth) {
   const rel = relFor(depth);
   return `<footer class="footer">
   <div class="wrap">
-    <div class="footer-links" style="margin-bottom:10px">
-      <a href="${rel}bainian/">拜年话术库</a>
-      <a href="${rel}xing/">姓氏头像工坊</a>
-      <a href="${rel}hongbao/">红包封面日历</a>
-      <a href="${rel}faq/">高频问答</a>
-      ${scenes.slice(0, 3).map((s) => `<a href="${rel}bainian/${s.slug}/">${esc(s.shortName)}</a>`).join("\n      ")}
+    <div class="footer-links">
+      <a href="${rel}bainian/">拜年话术库</a><a href="${rel}xing/">姓氏头像工坊</a><a href="${rel}hongbao/">红包封面日历</a><a href="${rel}faq/">高频问答库</a>
+      ${scenes.slice(0, 6).map((s) => `<a href="${rel}bainian/${s.slug}/">${esc(s.shortName)}</a>`).join("")}
     </div>
     <div class="footer-inner">
-      <div>
-        ${BRAND} · 更新于 ${UPDATED} · 文案按真实社交分寸审校；字标与福卡均为固定模板排版生成，非 AI 生图、无 AI 水印；字标艺术字字体为开源得意黑（子集化，SIL OFL 1.1），可商用。<br>
-        红包封面活动规则与库存以各品牌官方实时公示为准，本站不承诺领取成功率。
-      </div>
-      <div>出品：${AUTHOR_NAME} · <a href="${AUTHOR_URL}" target="_blank" rel="noopener">dev.88lin.eu.org</a></div>
+      <div>${BRAND} · 更新于 ${UPDATED} · 字标与福卡均为固定模板排版生成，非 AI 生图、无 AI 水印。红包封面活动规则以品牌官方实时公示为准。</div>
+      <div>出品：<a href="${AUTHOR_URL}" target="_blank" rel="noopener">${AUTHOR_NAME}</a></div>
     </div>
   </div>
 </footer>`;
@@ -258,15 +250,11 @@ function customBar(scopeSelector, salutation = true, sign = false, exTools = fal
 
 function wishCardHtml(it, idx, scId, scName, tints) {
   const arr = tints && tints.length ? tints : TINTS;
-  return `<article class="wish-card" data-t="${arr[idx % arr.length]}" data-short="${esc(it.short)}" data-long="${esc(it.long)}" data-tag="${esc(it.tag)}" data-scene="${esc(scId)}" data-scene-name="${esc(scName)}">
-  <div class="wish-top"><span class="wish-tag">${esc(it.tag)}</span><span class="wish-idx">#${pad2(idx + 1)}</span></div>
-  <p class="wish-text">${esc(it.short)}</p>
-  ${it.tip ? `<div class="wish-tip">${esc(it.tip)}</div>` : ""}
-  <div class="wish-actions">
-    <button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button>
-    <button type="button" class="btn btn-white btn-sm" data-act="card">生成福卡</button>
-    <span class="wish-words">${it.short.length} 字</span>
-  </div>
+  const t = arr[idx % arr.length];
+  return `<article class="qcard wish-card" data-t="${t}" data-short="${esc(it.short)}" data-long="${esc(it.long)}" data-tag="${esc(it.tag)}" data-scene="${esc(scId)}" data-scene-name="${esc(scName)}">
+  <div class="qc-top"><span class="qc-tag">${esc(it.tag)}</span><span class="qc-no">#${pad2(idx + 1)}</span></div>
+  <p class="qc-text wish-text">${esc(it.short)}</p>
+  <div class="qc-foot"><span class="qc-tip">${esc(it.tip || "复制后去微信粘贴")}</span><div class="qc-btns"><button type="button" class="btn btn-white btn-sm" data-act="card">做福卡</button><button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button></div></div>
 </article>`;
 }
 
@@ -310,43 +298,24 @@ function customizerHtml() {
   const defaults = { rel: "boss", sit: "reply4", tone: "steady", name: "", fact: "" };
   const initCards = [0, 1, 2].map((v) => {
     const txt = assembleCustom(cust, { ...defaults, variant: v }, 0);
-    const tints = ["blue", "lav", "teal"], labels = ["A", "B", "C"];
-    return `<article class="wish-card" data-t="${tints[v]}" data-short="${esc(txt)}" data-long="${esc(txt)}" data-tag="定制">
-  <div class="wish-top"><span class="wish-tag">版本 ${labels[v]}</span><span class="wish-idx">0${v + 1}</span></div>
-  <p class="wish-text">${esc(txt)}</p>
-  <div class="wish-tip">填称呼或一件今年的小事，措辞会更像你本人</div>
-  <div class="wish-actions">
-    <button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button>
-    <button type="button" class="btn btn-white btn-sm" data-act="card">生成福卡</button>
-    <span class="wish-words">${txt.length} 字</span>
-  </div>
+    const tints = ["blue", "rose", "teal"], labels = ["A", "B", "C"];
+    return `<article class="qcard wish-card" data-t="${tints[v]}" data-short="${esc(txt)}" data-long="${esc(txt)}" data-tag="定制">
+  <div class="qc-top"><span class="qc-tag">定制版本 ${labels[v]}</span><span class="qc-no">0${v + 1}</span></div>
+  <p class="qc-text wish-text">${esc(txt)}</p>
+  <div class="qc-foot"><span class="qc-tip">可在上方填称呼或具体小事</span><div class="qc-btns"><button type="button" class="btn btn-white btn-sm" data-act="card">做福卡</button><button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button></div></div>
 </article>`;
   }).join("\n");
 
-  return `<div id="customizer">
-    <div class="cust-panel">
-      <div class="cust-row">
-        <div class="cust-label"><span>对方是谁</span><small>决定称呼和分寸</small></div>
-        <div class="chip-row" style="margin:0">${chipRow(cust.rels || [], "rel", "boss")}</div>
-      </div>
-      <div class="cust-row">
-        <div class="cust-label"><span>现在是什么情况</span><small>对方先发还是你主动、隔了多久</small></div>
-        <div class="chip-row" style="margin:0">${chipRow(cust.situations || [], "sit", "reply4")}</div>
-      </div>
-      <div class="cust-row">
-        <div class="cust-label"><span>想要什么语气</span><small>都会保持在得体范围内</small></div>
-        <div class="chip-row" style="margin:0">${chipRow(cust.tones || [], "tone", "steady")}</div>
-      </div>
-      <div class="cust-inputs">
-        <input id="cust-name" class="text-input" type="text" placeholder="对方称呼（选填）：如 王总 / 李老师" maxlength="12" autocomplete="off">
-        <input id="cust-fact" class="text-input" type="text" placeholder="今年对方帮过你的一件小事（选填）：如 帮我改了三版方案" maxlength="30" autocomplete="off">
-      </div>
-      <div class="cust-actions">
-        <button type="button" class="btn btn-blue" id="cust-shuffle">换一组说法 ↻</button>
-        <span class="cust-note">下面 3 张卡实时更新；复制前随手改两三个字最像本人发的</span>
-      </div>
+  return `<div class="cust-grid" id="customizer">
+    <div class="cust-left">
+      <div class="cf-grp"><div class="cf-t">给谁发</div><div class="chip-row cf-pills" style="margin:0">${chipRow(cust.rels || [], "rel", "boss")}</div></div>
+      <div class="cf-grp"><div class="cf-t">什么情况</div><div class="chip-row cf-pills" style="margin:0">${chipRow(cust.situations || [], "sit", "reply4")}</div></div>
+      <div class="cf-grp"><div class="cf-t">想要什么语气</div><div class="chip-row cf-pills" style="margin:0">${chipRow(cust.tones || [], "tone", "steady")}</div></div>
+      <input id="cust-name" class="pill-inp full-pill" type="text" placeholder="对方称呼（如 王总，可空）" maxlength="12" autocomplete="off">
+      <input id="cust-fact" class="pill-inp full-pill" type="text" placeholder="今年对方帮过你的一件小事（选填）" maxlength="30" autocomplete="off">
+      <button type="button" class="btn btn-blue" style="width:100%" id="cust-shuffle">换一组说法 ↻</button>
     </div>
-    <div class="wish-list" id="cust-results">${initCards}</div>
+    <div class="cust-right" id="cust-results">${initCards}</div>
   </div>`;
 }
 
@@ -557,9 +526,10 @@ scenes.forEach((sc) => {
     ${customBar("[data-wish-scope]", true, true)}
     <p style="font-size:13px;color:var(--muted);margin:4px 0 12px">显示 <strong id="wish-count" style="color:var(--brand-deep)">${sc.items.length}</strong> 条</p>
 
-    <div class="wish-list" data-scene-section="${esc(sc.slug)}">
+    <div class="wish-list" data-scene-section="${esc(sc.slug)}" data-fold="6">
       ${sc.items.map((it, i) => wishCardHtml(it, i, sc.id, sc.name, tints)).join("\n      ")}
     </div>
+    <button type="button" id="wish-fold-btn" class="btn btn-white" style="margin:14px auto 0;display:flex">展开全部</button>
     <div class="empty-tip hidden" id="wish-empty">没有匹配到筛选条件的文案，清空搜索或点「全部」试试。</div>
 
     ${pitHtml ? `<section class="sec-block" id="pitfall">
@@ -587,14 +557,15 @@ scenes.forEach((sc) => {
   const totalCount = scenes.reduce((a, s) => a + s.items.length, 0);
   const c = makeCrumbs([{ name: "拜年话术" }], 1, "bainian/");
 
-  const tabsHtml = `<button type="button" class="scene-tab active" data-jump-scene="all">全部场景</button>` + scenes.map((s) => `<button type="button" class="scene-tab" data-jump-scene="${esc(s.id)}">${esc(s.shortName)} <span class="n">${s.items.length}</span></button>`).join("");
-  const blocksHtml = scenes.map((sc) => `<section class="scene-block" data-scene-block="${esc(sc.id)}" data-scene-section="${esc(sc.id)}">
-      <div class="sb-head" data-t="${SCENE_TINT[sc.id] || "blue"}">
-        <div class="sb-title-row"><h2 class="sb-title">${esc(sc.name)}</h2><span class="sb-cnt"><span data-blk-visible>${sc.items.length}</span> 条</span></div>
-        <a class="sb-links" href="${rel}bainian/${sc.slug}/">进专页看避坑对照 →</a>
+  const tabsHtml = `<a class="chip active" href="#sec-hub-top">全部场景</a>` + scenes.map((s) => `<a class="chip" href="#hub-sc-${esc(s.id)}">${esc(s.shortName)} ${s.items.length}</a>`).join("");
+  const blocksHtml = scenes.map((sc) => `<section class="sec-block" id="hub-sc-${esc(sc.id)}" data-scene-section="${esc(sc.id)}" style="margin-top:24px;scroll-margin-top:90px">
+      <div class="sec-head" data-t="${SCENE_TINT[sc.id] || "blue"}">
+        <div><h2>${esc(sc.name)}</h2><div class="sub">${esc(sc.audience || "")} · 显示 <span data-blk-visible>${sc.items.length}</span> 条</div></div>
+        <a class="more-link" href="${rel}bainian/${sc.slug}/">进专页看避坑对照 →</a>
       </div>
       <p class="sb-principle">${esc(sc.principle[0] || sc.audience)}</p>
-      <div class="wish-list">${sc.items.map((it, i) => wishCardHtml(it, i, sc.id, sc.name, tintsForScene(sc.id))).join("")}</div>
+      <div class="wish-list" data-fold="4">${sc.items.map((it, i) => wishCardHtml(it, i, sc.id, sc.name, tintsForScene(sc.id))).join("")}</div>
+      <button type="button" class="btn btn-white btn-sm" data-expand-sec="1" style="margin:12px auto 0;display:flex">展开</button>
     </section>`).join("\n");
 
   const html = makeHead({
@@ -611,7 +582,7 @@ scenes.forEach((sc) => {
       <div class="meta-line"><span>更新：${UPDATED}</span><span>除夕 2027-02-05 · 正月初一 2027-02-06</span></div>
     </div>
 
-    <div class="explorer-bar">
+    <div id="sec-hub-top" class="custom-bar" style="flex-direction:column;align-items:stretch">
       ${customBar("[data-wish-scope]", true, false, true)}
       <div class="scene-tabs">${tabsHtml}</div>
     </div>
@@ -758,12 +729,13 @@ surnames.forEach((s, idx) => {
       <span style="font-size:13px;color:var(--muted)">显示 <strong id="hb-shown-count" style="color:var(--brand-deep)">${items.length}</strong> 场 · 快开抢的自动排前面</span>
     </div>
 
-    <div class="hb-grid" id="hb-grid">${items.map((it, i) => renderHbCard(it, i)).join("\n")}</div>
+    <div class="hb-grid" id="hb-grid" data-fold="6">${items.map((it, i) => renderHbCard(it, i)).join("\n")}</div>
+    <button type="button" id="hb-fold-btn" class="btn btn-white" data-hb-fold-toggle="1" style="margin:14px auto 0">展开全部</button>
     <div class="empty-tip hidden" id="hb-empty">这一类暂时没有可核实的场次（没查到官方确切预告就不编）。点上方「进行中 · 今日可蹲」看当前能领的。</div>
 
     ${channels.length ? `<section class="sec-block">
       ${secHead("还想蹲更多？去这 4 个官方渠道", "春节期间品牌官号和小程序常有表外场次")}
-      <div class="time-grid">${channels.map((ch, i) => `<div class="card time-card" data-t="${TINTS[i % TINTS.length]}">
+      <div class="chan-grid">${channels.map((ch, i) => `<div class="card time-card" data-t="${TINTS[i % TINTS.length]}">
         <span class="state">渠道 0${i + 1}</span><h3 style="margin-top:10px">${esc(ch.title)}</h3>
         <p><strong style="color:var(--ink)">路径：</strong>${esc(ch.path)}</p>
         <div class="t-avoid" style="color:var(--ink-2)">${esc(ch.tip)}</div>
@@ -773,7 +745,7 @@ surnames.forEach((s, idx) => {
 
     ${hbFaqs.length ? `<section class="sec-block">
       ${secHead("红包封面常见问题", "领不到、在哪找、能不能转赠")}
-      <div class="faq-list">${hbFaqs.map((f) => `<div class="faq-item"><div class="q"><span>${esc(f.q)}</span></div><div class="a" style="-webkit-line-clamp:unset;display:block;margin-top:8px">${esc(f.a)}</div></div>`).join("")}</div>
+      <div class="faq-grid-2">${hbFaqs.map((f) => `<div class="faq-item"><div class="q"><span>${esc(f.q)}</span></div><div class="a" style="-webkit-line-clamp:unset;display:block;margin-top:8px">${esc(f.a)}</div></div>`).join("")}</div>
     </section>` : ""}
   </main>` + footer(1) + scriptsBlock(1, ["hongbao"], { covers: true }) + `\n</body>\n</html>\n`;
   writePage("hongbao/index.html", html);
@@ -882,34 +854,48 @@ faqs.forEach((f) => {
   writePage("faq/index.html", html);
 }
 
-// 6. Home page — purpose-built tool layout (no portfolio clone)
+// 6. Home page — D layout + spring dock segmented switcher (ui.88lin.eu.org physics)
 {
-  const rel = "";
   const bossReply = sceneById["boss-reply"] || scenes[0];
-  const hrScene = sceneById["hr-network"] || scenes[1] || scenes[0];
   const totalWishes = scenes.reduce((a, s) => a + s.items.length, 0);
   const hbItems = Array.isArray(C.items) ? C.items : [];
   const findFaq = (kw) => faqs.find((f) => f.q.includes(kw) || f.a.includes(kw));
   const f4zi = findFaq("只发四字") || findFaq("四个字");
 
-  // Scene explorer on homepage: sticky toolbar + scene tabs + all 171 cards grouped in DOM
-  const explorerTabs = `<button type="button" class="scene-tab active" data-jump-scene="all">全部 ${totalWishes}</button>` +
-    scenes.map((s) => `<button type="button" class="scene-tab" data-jump-scene="${esc(s.id)}">${esc(s.shortName)} <span class="n">${s.items.length}</span></button>`).join("");
+  const ICONS = {
+    wish: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5a7.5 7.5 0 0 1-7.5 7.5c-1.4 0-2.7-.4-3.8-1L4 20l1.1-4.4A7.5 7.5 0 1 1 20 12.5z"/></svg>',
+    cust: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L19 9.7l-4.6 2.1L12 16.5l-2.4-4.7L5 9.7l5.1-1.9L12 3z"/></svg>',
+    mark: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>',
+    hb: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M5 7c4.5 3.5 9.5 3.5 14 0"/><circle cx="12" cy="10" r="1.8"/></svg>',
+    qa: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.2a2.3 2.3 0 1 1 3.4 2c-.8.4-1.2 1-1.2 1.8"/><path d="M12 16.8h.01"/></svg>',
+  };
+  const tabs = [
+    { view: "wish", full: "话术速查", mini: "话术", icon: ICONS.wish, act: true },
+    { view: "cust", full: "专属定制", mini: "定制", icon: ICONS.cust },
+    { view: "mark", full: "姓氏头像", mini: "头像", icon: ICONS.mark },
+    { view: "hb", full: "红包封面", mini: "封面", icon: ICONS.hb },
+    { view: "qa", full: "问答避坑", mini: "问答", icon: ICONS.qa },
+  ];
+  const dockHtml = `<div class="master-seg" id="master-seg" role="tablist" aria-label="工具切换"><div class="seg-track"><div class="seg-hover-pill" aria-hidden="true"></div><div class="seg-active-pill" aria-hidden="true"></div>${tabs.map((t) => `<button type="button"${t.act ? ' class="active" aria-selected="true"' : ""} data-view="${t.view}">${t.icon}<span class="lb-full">${t.full}</span><span class="lb-mini">${t.mini}</span></button>`).join("")}</div></div>`;
 
-  const explorerBlocks = scenes.map((sc) => `<section class="scene-block" data-scene-block="${esc(sc.id)}" id="block-${esc(sc.id)}">
-      <div class="sb-head" data-t="${SCENE_TINT[sc.id] || "blue"}">
-        <div class="sb-title-row"><h3 class="sb-title">${esc(sc.name)}</h3><span class="sb-cnt">显示 <span data-blk-visible>${sc.items.length}</span> 条</span></div>
-        <a class="sb-links" href="bainian/${sc.slug}/">避坑对照与专页 →</a>
-      </div>
-      <p class="sb-principle">${esc(sc.principle[0] || sc.audience)}</p>
-      <div class="wish-list">${sc.items.map((it, i) => wishCardHtml(it, i, sc.id, sc.name, tintsForScene(sc.id))).join("")}</div>
-    </section>`).join("\n");
+  const SHORT_LABELS = { "boss": "拜领导", "boss-reply": "回领导", "hr-network": "HR/人脉", "mentor": "师长前辈", "bigboss": "大老板", "clients": "客户合作", "parents": "父母祖辈", "inlaws": "姻亲长辈", "friends": "朋友同辈", "introvert": "发群短句", "kickoff": "开工拜年", "lantern": "元宵" };
+  const idxHtml = scenes.map((s, i) => `<button type="button" class="idx-btn${i === 0 ? " active" : ""}" data-idx-sc="${i}"><span class="num">${pad2(i + 1)}</span><span class="nm">${SHORT_LABELS[s.id] || esc(s.shortName)}</span></button>`).join("");
 
-  // Home pitfalls: pick 3 strong comparisons
-  const homePitItems = ["boss-reply", "hr-network", "parents"].map((id) => {
-    const g = (PLUS.pitfalls || []).find((p) => p.sceneId === id);
-    return g && g.items ? g.items[0] : null;
-  }).filter(Boolean);
+  const TINT_POOL = ["rose", "blue", "teal", "lav"];
+  const initBatch = bossReply ? bossReply.items.slice(0, 4).map((it, i) => {
+    const t = TINT_POOL[i % TINT_POOL.length];
+    return `<article class="qcard wish-card" data-t="${t}" data-short="${esc(it.short)}" data-long="${esc(it.long)}" data-tag="${esc(it.tag)}">
+      <div class="qc-top"><span class="qc-tag">${esc(it.tag)}</span><span class="qc-no">${pad2(i + 1)}</span></div>
+      <p class="qc-text wish-text">${esc(it.short)}</p>
+      <div class="qc-foot"><span class="qc-tip">${esc(it.tip || "复制后去微信粘贴")}</span><div class="qc-btns"><button type="button" class="btn btn-white btn-sm" data-act="card">做福卡</button><button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button></div></div>
+    </article>`;
+  }).join("\n") : "";
+
+  // Initial QA static HTML
+  const f0 = faqs[0];
+  const qaListInit = faqs.map((f, i) => `<button type="button" class="qa-q${i === 0 ? " active" : ""}" data-qi="${i}">${esc(f.q)}</button>`).join("");
+  const f0Picks = f0 ? (f0.items && f0.items.length ? f0.items.slice(0, 3) : (sceneById[f0.sceneId] ? sceneById[f0.sceneId].items.slice(0, 3) : [])) : [];
+  const qaPicksInit = f0Picks.map((it) => `<div class="qa-pick"><p>${esc(it.short)}</p><button type="button" class="btn btn-blue btn-sm" data-act="copy-raw" data-text="${esc(it.short)}">复制</button></div>`).join("");
 
   const featuredYang = surnames.find((x) => x.ch === "杨") || surnames[0];
   const webSiteLd = {
@@ -924,84 +910,85 @@ faqs.forEach((f) => {
     depth: 0, canonicalPath: "",
     keywords: "收到领导拜年怎么回,拜年祝福语,2027羊年,姓氏谐音梗,姓氏头像,红包封面免费领取,给HR拜年",
     extraJsonLd: [jsonLd(webSiteLd)],
-  }) + topbar("home", 0) +
-  `<main class="wrap">
-    <section class="hero">
-      <div class="hero-top">
-        <div class="hero-intro">
-          <span class="hero-kicker"><i></i>2027 丁未羊年 · 除夕 2 月 5 日 · 春节 2 月 6 日</span>
-          <h1>拜年话得体面，<br><span class="accent">回话不踩雷</span>。</h1>
-          <p class="hero-sub">给领导回话不谄媚、给 HR 拜年不刻意、给长辈祝福不套话。这里能搜文案直接复制、按你的情况拼专属话、做无水印姓氏头像和壁纸，还有红包封面开抢倒计时。</p>
-          <div class="hero-links">
-            ${bossReply ? `<a class="pill-link hot" href="#block-${esc(bossReply.id)}">收到领导拜年怎么回</a>` : ""}
-            ${hrScene ? `<a class="pill-link hot" href="#block-${esc(hrScene.id)}">给 HR / 内推人拜年</a>` : ""}
-            ${f4zi ? `<a class="pill-link" href="faq/${f4zi.slug}/">领导只发四字怎么回</a>` : ""}
-            <a class="pill-link" href="xing/">姓氏谐音头像</a>
-            <a class="pill-link" href="hongbao/">红包封面今天怎么领</a>
+  }) + topbar("home", 0) + `<main class="wrap">
+    <div class="hero-line">
+      <div>
+        <h1 class="hero-title">拜年这件事，<em>说得体面一点</em>。</h1>
+        <p class="hero-desc">不谄媚的领导回话、不刻意的 HR 问候、不撞款的姓氏头像——打开就能用。</p>
+      </div>
+      ${dockHtml}
+    </div>
+
+    <div class="stage">
+      <section class="view active" data-view-id="wish">
+        <div class="wish-layout">
+          <aside class="scene-index">
+            <div class="scene-index-head">选择对象与场景</div>
+            <div id="scene-index-list">${idxHtml}</div>
+          </aside>
+          <div class="wish-pane">
+            <div class="wp-head">
+              <div><div class="wp-title" id="w-title">${esc(bossReply ? bossReply.name : "拜年话术")}</div><div class="wp-principle" id="w-principle">${esc(bossReply && bossReply.principle[0] || "")}</div></div>
+              <div class="wp-actions"><span class="wp-count" id="w-count">共 ${bossReply ? bossReply.items.length : 0} 条 · 每次 4 条</span><button type="button" class="btn btn-white btn-sm" id="btn-batch">换一组 ↻ (1/4)</button></div>
+            </div>
+            <div class="wp-tools">
+              <input id="w-q" class="search-pill" type="search" placeholder="搜关键词：如 四字 / 凌晨 / 内推…">
+              <input id="w-name" class="name-pill" type="text" placeholder="称呼(如 王总)">
+              <div class="seg-pill" id="w-mode"><button type="button" class="active" data-m="short">短句</button><button type="button" data-m="long">长句</button></div>
+            </div>
+            <div class="quote-grid" id="quote-grid">${initBatch}</div>
           </div>
         </div>
+      </section>
 
-        <div class="grab-widget">
-          <div>
-            <div class="gw-top"><span><span class="gw-dot"></span>红包封面 · 下场开抢倒计时</span><span>实时</span></div>
-            <div class="gw-title" id="next-grab-when">正在同步最近开抢场次…</div>
-            <div class="gw-count" id="next-grab-cd">--:--:--</div>
-            <div class="gw-note" id="next-grab-now" style="font-weight:600;color:var(--brand-deep)"></div>
+      <section class="view" data-view-id="cust">
+        <div class="pad-body">
+          <div class="wp-head" style="margin-bottom:14px"><div><div class="wp-title">按你的情况定制话术</div><div class="wp-principle">选关系与语气、填称呼，右侧实时给出 3 种说法；复制后再改两三个字最像本人。</div></div></div>
+          ${customizerHtml()}
+        </div>
+      </section>
+
+      <section class="view" data-view-id="mark">
+        <div class="pad-body">
+          ${featuredYang ? surnameStudioHtml(featuredYang, 0) : ""}
+        </div>
+      </section>
+
+      <section class="view" data-view-id="hb">
+        <div class="pad-body">
+          <div class="hb-banner" style="margin-bottom:12px">
+            <div><div class="gb-tag" id="next-grab-when">正在计算最近开抢场次…</div><div class="gb-count" id="next-grab-cd" style="font-size:28px">--:--:--</div></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn btn-white btn-sm" id="hb-batch-home">换一批</button>
+              <a class="btn btn-blue btn-sm" href="hongbao/">完整蹲点日历与攻略 →</a>
+            </div>
           </div>
-          <div class="gw-actions">
-            <a class="btn btn-blue btn-sm" href="hongbao/">进封面蹲点日历 →</a>
-            <span class="gw-note">手机微信内领取</span>
+          <div class="chip-row" data-hb-filter-bar style="margin:8px 0 12px">
+            <button type="button" class="chip active" data-f="now">进行中精选</button>
+            <button type="button" class="chip" data-f="A">官方直链</button>
+            <button type="button" class="chip" data-f="B">小程序</button>
+            <button type="button" class="chip" data-f="all">全部场次</button>
+          </div>
+          <div class="hb-grid" id="hb-grid-home"></div>
+          <p style="font-size:12px;color:var(--muted);margin:10px 0 0">按品牌去重每次展示 4 场（全部 ${hbItems.length} 场已静态放在完整日历页）· 封面请在手机微信内领取</p>
+        </div>
+      </section>
+
+      <section class="view" data-view-id="qa">
+        <div class="qa-layout">
+          <div class="qa-list" id="qa-list">${qaListInit}</div>
+          <div class="qa-reader">
+            <h3 id="qa-title">${f0 ? esc(f0.q) : "高频问答"}</h3>
+            <div class="qa-a-box" id="qa-a">${f0 ? esc(f0.a) : ""}</div>
+            <div class="lab" style="margin-bottom:8px">相关文案直接复制（完整 50 问见<a href="faq/" style="color:var(--brand)">问答目录</a>）：</div>
+            <div class="qa-picks" id="qa-picks">${qaPicksInit}</div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <section class="sec-block" id="sec-wishes" data-wish-scope style="margin-top:30px">
-      ${secHead("拜年话术速查复制", `共 ${totalWishes} 条按场景分好 · 点场景胶囊直接筛选 · 所有文案都在这一页不用跳走`, "bainian/", "独立总库页 →")}
-      <div class="explorer-bar">
-        ${customBar("[data-wish-scope]", true, false, true)}
-        <div class="scene-tabs">${explorerTabs}</div>
-      </div>
-      <p style="font-size:13px;color:var(--muted);margin:0 0 14px">当前匹配 <strong id="wish-count" style="color:var(--brand-deep)">${totalWishes}</strong> 条 · 点「复制」后去微信粘贴即可</p>
-      ${explorerBlocks}
-      <div class="empty-tip hidden" id="wish-empty">没有匹配的文案，换个更短的关键词（例如只搜「四字」或「HR」）。</div>
-    </section>
-
-    <section class="sec-block" id="sec-customizer">
-      ${secHead("不会挑？按你的具体情况拼一段", "选关系与时机，再选填一件今年对方帮过你的小事，生成的话更像你本人写的")}
-      ${customizerHtml()}
-    </section>
-
-    <section class="sec-block" id="sec-marks">
-      ${secHead("姓氏头像与手机壁纸", "6 款版式实时缩略预览 · 纯模板排版无 AI 水印 · 支持 1:1 头像和 9:16 壁纸", "xing/", "全部姓氏专页 →")}
-      ${featuredYang ? surnameStudioHtml(featuredYang, 0) : ""}
-      <div class="panel" style="margin-top:18px">
-        <div style="font-size:13.5px;color:var(--ink-2);margin-bottom:10px">点下面的姓可以<strong>快速弹出做好的字标</strong>（想自定义词和壁纸尺寸用上方完整面板）：</div>
-        <div class="surname-cloud">
-          ${surnames.slice(0, 64).map((s) => `<button type="button" class="surname-cell" data-act="quick-mark" data-surname="${esc(s.ch)}" title="${esc(s.ch)} 姓字标">${esc(s.ch)}</button>`).join("")}
-        </div>
-      </div>
-    </section>
-
-    <section class="sec-block" id="sec-hb">
-      ${secHead("红包封面领取入口与开抢时间", `已核实 ${hbItems.length} 场官方活动 · 不编库存、不乱填过期密令`, "hongbao/", "看全部与攻略 →")}
-      <div class="hb-grid">${hbItems.slice(0, 6).map((it, i) => renderHbCard(it, i)).join("\n")}</div>
-      <div class="note-box"><b>手机领封面最快的方式：</b>① 有直链的先复制链接到微信聊天里点开；② 小程序场次复制小程序名或短链去微信打开，整点前 1 分钟先进入活动页等着；③ 更多当天的官方封面可以在手机微信「搜一搜」里搜「红包封面」看官方专区实时场次。<a href="hongbao/" style="color:var(--brand);font-weight:600">查看 4 个蹲点渠道详情 →</a></div>
-    </section>
-
-    <section class="sec-block" id="sec-pitfalls">
-      ${secHead("这些话别这么发，换种说法体面多了", "左边是容易踩雷的说法与原因，右边是更自然的改写")}
-      ${pitfallPairsHtml(homePitItems)}
-
-      <div style="margin-top:28px">${secHead("2027 春节什么时候发最合适", "除夕 2 月 5 日 · 春节 2 月 6 日 · 法定假期 2 月 5 日至 13 日共 9 天")}${timingHtml()}</div>
-    </section>
-
-    <section class="sec-block" id="sec-faq">
-      ${secHead("大家最常问的拜年问题", `共 ${faqs.length} 个问答，每问都有独立页面方便单独转发`, "faq/", "全部问答 →")}
-      <div class="faq-list">${faqs.slice(0, 10).map((f) => `<a class="faq-item" href="faq/${f.slug}/"><div class="q"><span>${esc(f.q)}</span><span>答案 →</span></div><div class="a">${esc(f.a)}</div></a>`).join("\n")}</div>
-      <div class="note-box pink"><b>为什么这里的图片没有「AI 生成」标识？</b>这里的字标和福卡都是固定模板加文字排版生成的图形，不是 AI 模型画出来的，所以汉字笔画不会写错、也不带 AI 水印。</div>
-    </section>
-  </main>` + footer(0) + scriptsBlock(0, ["bainian", "hongbao", "customizer"], { wishes: true, covers: true, plus: true, assemble: true }) + `\n</body>\n</html>\n`;
+    ${f4zi || bossReply ? `<div class="note-box" style="margin-top:14px;font-size:12.5px">热门直达：${bossReply ? `<a href="bainian/${bossReply.slug}/" style="color:var(--brand);font-weight:600">${esc(bossReply.shortName)}专页</a>` : ""} · ${f4zi ? `<a href="faq/${f4zi.slug}/" style="color:var(--brand);font-weight:600">领导只发四字怎么回</a>` : ""} · <a href="xing/" style="color:var(--brand);font-weight:600">101 个姓氏头像专页</a> · <a href="hongbao/" style="color:var(--brand);font-weight:600">红包封面今日场次</a></div>` : ""}
+  </main>` + footer(0) + scriptsBlock(0, ["customizer", "xing", "home-app"], { wishes: true, covers: true, plus: true, assemble: true }) + `\n</body>\n</html>\n`;
 
   writePage("index.html", html);
 }

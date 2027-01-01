@@ -31,17 +31,14 @@
       for (var v = 0; v < 3; v++) {
         var text = window.assembleCustom(cust, { rel: state.rel, sit: state.sit, tone: state.tone, name: name, fact: fact, variant: v }, salt);
         var rawEsc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-        var tip = (name ? "称呼已代入「" + name.replace(/</g, "&lt;") + "」" : "可在上方填称呼") + " · " + (fact ? "已嵌入你写的具体小事" : "填一件今年的小事会更走心") + " · 约 " + text.length + " 字";
+        var tip = (name ? "称呼「" + name.replace(/</g, "&lt;") + "」已代入" : "未填称呼，直接群发也自然") + (fact ? " · 已嵌入你写的具体小事" : "");
         html +=
-          '<article class="wish-card" data-t="' + tints[v] + '" data-short="' + rawEsc + '" data-long="' + rawEsc + '" data-tag="定制">' +
-          '<div class="wish-top"><span class="wish-tag">定制版本 ' + labels[v] + '</span><span class="wish-idx">0' + (v + 1) + '</span></div>' +
-          '<p class="wish-text">' + text.replace(/</g, "&lt;") + "</p>" +
-          '<div class="wish-tip">' + tip + "</div>" +
-          '<div class="wish-actions">' +
-          '<button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button>' +
-          '<button type="button" class="btn btn-white btn-sm" data-act="card">生成福卡</button>' +
-          '<span class="wish-words">' + text.length + " 字</span>" +
-          "</div></article>";
+          '<article class="qcard wish-card" data-t="' + tints[v] + '" data-short="' + rawEsc + '" data-long="' + rawEsc + '" data-tag="定制">' +
+          '<div class="qc-top"><span class="qc-tag">定制版本 ' + labels[v] + '</span><span class="qc-no">0' + (v + 1) + "</span></div>" +
+          '<p class="qc-text wish-text">' + text.replace(/</g, "&lt;") + "</p>" +
+          '<div class="qc-foot"><span class="qc-tip">' + tip + '</span>' +
+          '<div class="qc-btns"><button type="button" class="btn btn-white btn-sm" data-act="card">做福卡</button>' +
+          '<button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button></div></div></article>';
       }
       out.innerHTML = html;
     }
