@@ -660,7 +660,7 @@
 
   function refreshScope(scopeEl) {
     if (!scopeEl) return;
-    var bar = scopeEl.querySelector(".custom-bar");
+    var bar = scopeEl.querySelector(".custom-bar, .ex-tools");
     var mode = currentMode(bar);
     var nameInput = bar && bar.querySelector('input[data-role="salutation"]');
     var signInput = bar && bar.querySelector('input[data-role="sign"]');
@@ -748,7 +748,7 @@
       return '<button type="button" class="word-opt' + (i === 0 && w === word ? " active" : "") + '" data-w="' + YS.esc(w) + '">' + YS.esc(w) + "</button>";
     }).join("");
     var tplHtml = YS.TEMPLATES.map(function (t) {
-      return '<button type="button" class="tpl-btn' + (t.id === tpl ? " active" : "") + '" data-tpl="' + t.id + '">' + t.name + "<span>" + t.desc + "</span></button>";
+      return '<button type="button" class="tpl-btn' + (t.id === tpl ? " active" : "") + '" data-tpl="' + t.id + '"><span class="tpl-name">' + t.name + '</span><span class="tpl-desc">' + t.desc + "</span></button>";
     }).join("");
 
     var mask = document.createElement("div");
@@ -760,7 +760,7 @@
       '<div class="cm-left"><img id="mark-modal-img" alt="' + YS.esc(surname + "姓羊年姓氏头像") + '" src="" /></div>' +
       '<div class="cm-right">' +
       '<div class="field-label" style="margin-top:0">选吉祥语</div><div class="word-options">' + wordHtml + "</div>" +
-      '<div class="field-label">选版式</div><div class="tpl-grid">' + tplHtml + "</div>" +
+      '<div class="field-label">选版式</div><div class="tpl-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + tplHtml + "</div>" +
       '<div style="display:none;gap:8px;flex-wrap:wrap;margin-top:12px" id="mark-mode-row">' +
       '<button type="button" class="btn btn-white btn-sm" data-smode="white">白文印（红底白字）</button>' +
       '<button type="button" class="btn btn-white btn-sm" data-smode="red">朱文印（白底红字）</button>' +
@@ -830,7 +830,7 @@
     if (!t) return;
 
     if (t.getAttribute("data-mode")) {
-      var bar = t.closest(".custom-bar");
+      var bar = t.closest(".custom-bar, .ex-tools");
       Array.prototype.forEach.call(bar.querySelectorAll("[data-mode]"), function (b) { b.classList.toggle("active", b === t); });
       var scope = bar.getAttribute("data-scope") ? document.querySelector(bar.getAttribute("data-scope")) : document;
       refreshScope(scope || document);
@@ -864,7 +864,7 @@
 
   document.addEventListener("input", function (e) {
     if (e.target && e.target.getAttribute && (e.target.getAttribute("data-role") === "salutation" || e.target.getAttribute("data-role") === "sign")) {
-      var bar = e.target.closest(".custom-bar");
+      var bar = e.target.closest(".custom-bar, .ex-tools");
       var scope = bar && bar.getAttribute("data-scope") ? document.querySelector(bar.getAttribute("data-scope")) : document;
       refreshScope(scope || document);
     }

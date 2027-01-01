@@ -74,6 +74,20 @@
       timer = setTimeout(draw, immediate ? 0 : 90);
     }
 
+    var thumbSeq = 0, thumbTimer = null;
+    function scheduleThumbs() {
+      clearTimeout(thumbTimer);
+      thumbTimer = setTimeout(function () {
+        var my = ++thumbSeq;
+        YS.TEMPLATES.forEach(function (t) {
+          YS.renderMark({ surname: surname, word: word, template: t.id, sealMode: "white", size: 180 }).then(function (url) {
+            if (my !== thumbSeq) return;
+            Array.prototype.forEach.call(root.querySelectorAll('.tpl-btn[data-tpl="' + t.id + '"] .tpl-thumb'), function (img) { img.src = url; });
+          });
+        });
+      }, 160);
+    }
+
     function draw() {
       var my = ++seq;
       var opts = {
@@ -93,6 +107,7 @@
         downloadBtn.setAttribute("href", url);
         downloadBtn.setAttribute("download", surname + "-" + word + (ratio === "9:16" ? "-手机壁纸.png" : "-微信头像.png"));
       });
+      scheduleThumbs();
       var url = new URL(location.href);
       url.searchParams.set("xing", surname);
       url.searchParams.set("word", word);

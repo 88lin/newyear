@@ -38,8 +38,9 @@
           '<p class="wish-text">' + text.replace(/</g, "&lt;") + "</p>" +
           '<div class="wish-tip">' + tip + "</div>" +
           '<div class="wish-actions">' +
-          '<button type="button" class="tlink" data-act="copy">复制文案 ↗</button>' +
-          '<button type="button" class="tlink dim" data-act="card">做成福卡</button>' +
+          '<button type="button" class="btn btn-blue btn-sm" data-act="copy">复制</button>' +
+          '<button type="button" class="btn btn-white btn-sm" data-act="card">生成福卡</button>' +
+          '<span class="wish-words">' + text.length + " 字</span>" +
           "</div></article>";
       }
       out.innerHTML = html;
