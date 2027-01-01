@@ -5,6 +5,7 @@ import os
 import json
 import math
 import subprocess
+import shutil
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -12,6 +13,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else r"E:\AIx01\spring-tools"
 OUT_DIR = os.path.join(ROOT, "assets", "previews")
+if os.path.isdir(os.path.join(OUT_DIR, "marks")):
+    shutil.rmtree(os.path.join(OUT_DIR, "marks"))
 os.makedirs(os.path.join(OUT_DIR, "marks"), exist_ok=True)
 os.makedirs(os.path.join(OUT_DIR, "samples"), exist_ok=True)
 
