@@ -217,7 +217,7 @@
             beep();
             var hbTitle = c.querySelector(".hb-title");
             window.YS.toast("开抢提醒：" + (hbTitle ? hbTitle.textContent : "红包封面") + " 到点啦，快回活动页！", 6000);
-            c.style.boxShadow = "0 0 0 3px #b43227, 0 16px 40px -14px rgba(180,50,39,.5)";
+            c.style.boxShadow = "0 0 0 3px rgba(37,99,235,.5), 0 16px 40px -14px rgba(37,99,235,.35)";
             if (window.Notification && Notification.permission === "granted") {
               try { new Notification("红包封面开抢提醒", { body: (hbTitle ? hbTitle.textContent : "") + " 到点开抢，快回活动页！" }); } catch (e) {}
             }

@@ -12,6 +12,7 @@
     var word = params.get("word") || root.getAttribute("data-default-word") || "";
     var tpl = params.get("tpl") || "round";
     var sealMode = "white";
+    var ratio = "1:1";
 
     var sInput = document.getElementById("sx-surname");
     var wordsBox = document.getElementById("sx-words");
@@ -61,6 +62,9 @@
         b.classList.toggle("btn-primary", b.getAttribute("data-smode") === sealMode);
       });
       modeRow.style.display = (tpl === "seal" || tpl === "initial") ? "flex" : "none";
+      Array.prototype.forEach.call(document.querySelectorAll("#sx-ratio [data-ratio]"), function (b) {
+        b.classList.toggle("active", b.getAttribute("data-ratio") === ratio);
+      });
     }
 
     var seq = 0;
@@ -78,13 +82,16 @@
         template: tpl,
         sealMode: sealMode,
         tradOrder: tradCheck && tradCheck.checked,
-        sub: subInput ? subInput.value.trim() : ""
+        sub: subInput ? subInput.value.trim() : "",
+        ratio: ratio
       };
       YS.renderMark(opts).then(function (url) {
         if (my !== seq) return;
         preview.src = url;
+        preview.style.aspectRatio = ratio === "9:16" ? "9 / 16" : "1 / 1";
+        preview.style.maxWidth = ratio === "9:16" ? "256px" : "380px";
         downloadBtn.setAttribute("href", url);
-        downloadBtn.setAttribute("download", surname + "-" + word + "-2027.png");
+        downloadBtn.setAttribute("download", surname + "-" + word + (ratio === "9:16" ? "-手机壁纸.png" : "-微信头像.png"));
       });
       var url = new URL(location.href);
       url.searchParams.set("xing", surname);
@@ -141,6 +148,8 @@
       if (tb) { tpl = tb.getAttribute("data-tpl"); syncTemplateButtons(); scheduleDraw(true); return; }
       var mb = e.target.closest("[data-smode]");
       if (mb) { sealMode = mb.getAttribute("data-smode"); syncTemplateButtons(); scheduleDraw(true); return; }
+      var rb = e.target.closest("[data-ratio]");
+      if (rb) { ratio = rb.getAttribute("data-ratio"); syncTemplateButtons(); scheduleDraw(true); return; }
     });
 
     if (tradCheck) tradCheck.addEventListener("change", function () { scheduleDraw(true); });
@@ -165,39 +174,52 @@
     document.getElementById("sx-grid4").addEventListener("click", function () {
       var btn = document.getElementById("sx-grid4");
       btn.disabled = true;
-      btn.textContent = "正在拼 4 款合集…";
-      Promise.all(YS.TEMPLATES.map(function (t) {
+      var oldLabel = btn.textContent;
+      btn.textContent = "正在拼六款合集…";
+      var templates = YS.TEMPLATES;
+      Promise.all(templates.map(function (t) {
         return new Promise(function (res) {
-          var c = document.createElement("canvas");
-          c.width = 1024; c.height = 1024;
-          var ctx = c.getContext("2d");
-          // draw via temporary renderMark for consistency then compose
-          YS.renderMark({ surname: surname, word: word, template: t.id, sealMode: t.id === "seal" ? "white" : sealMode }).then(function (url) {
+          YS.renderMark({ surname: surname, word: word, template: t.id, sealMode: (t.id === "seal" || t.id === "initial") ? "white" : sealMode }).then(function (url) {
             var img = new Image();
-            img.onload = function () { ctx.drawImage(img, 0, 0); res(c); };
-            img.onerror = function () { res(c); };
+            img.onload = function () { res(img); };
+            img.onerror = function () { res(null); };
             img.src = url;
           });
         });
-      })).then(function (canvases) {
+      })).then(function (imgs) {
+        var cols = 3, rows = Math.ceil(templates.length / cols);
+        var s = 760, gap = 40, pad = 48;
         var out = document.createElement("canvas");
-        out.width = 2048; out.height = 2048;
+        out.width = pad * 2 + cols * s + (cols - 1) * gap;
+        out.height = pad * 2 + rows * s + (rows - 1) * gap + 110;
         var g = out.getContext("2d");
-        g.fillStyle = "#f5efe3";
-        g.fillRect(0, 0, 2048, 2048);
-        var pad = 32;
-        var s = 976;
-        canvases.forEach(function (cv, i) {
-          var x = pad + (i % 2) * (s + pad * 2 - pad) + (i % 2 ? 0 : 0);
-          var xx = (i % 2 === 0) ? pad : (2048 - s - pad);
-          var yy = (i < 2) ? pad : (2048 - s - pad);
-          g.drawImage(cv, xx, yy, s, s);
+        g.fillStyle = "#FAFBFF";
+        g.fillRect(0, 0, out.width, out.height);
+        imgs.forEach(function (im, i) {
+          if (!im) return;
+          var xx = pad + (i % cols) * (s + gap);
+          var yy = pad + Math.floor(i / cols) * (s + gap);
+          g.drawImage(im, xx, yy, s, s);
         });
+        g.fillStyle = "#1D4ED8";
+        g.font = "600 36px sans-serif";
+        g.textAlign = "center";
+        g.fillText(surname + " · " + word + "（共 " + templates.length + " 款版式）", out.width / 2, out.height - 40);
         btn.disabled = false;
-        btn.textContent = "下载四款拼图（一次看全）";
-        YS.openImageModal(out.toDataURL("image/png"), surname + "-" + word + "-四款合集", "四款版式拼在一张图上，方便发给朋友帮你挑");
+        btn.textContent = oldLabel;
+        YS.openImageModal(out.toDataURL("image/png"), surname + "-" + word + "-六款合集", "六款版式拼在一张图上，长按可直接保存或发朋友圈让朋友帮你挑");
       });
     });
+
+    var sf = document.getElementById("surname-filter");
+    if (sf) {
+      sf.addEventListener("input", function () {
+        var q = sf.value.trim();
+        Array.prototype.forEach.call(document.querySelectorAll("#surname-cloud-links .surname-cell"), function (a) {
+          a.style.display = !q || a.textContent.indexOf(q) !== -1 ? "" : "none";
+        });
+      });
+    }
 
     renderWords();
     syncTemplateButtons();

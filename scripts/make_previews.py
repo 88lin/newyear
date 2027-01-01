@@ -22,6 +22,8 @@ W_FONT_DIR = r"C:\Windows\Fonts"
 SERIF_PATH = os.path.join(W_FONT_DIR, "STZHONGS.TTF")
 KAI_PATH = os.path.join(W_FONT_DIR, "simkai.ttf")
 SANS_PATH = os.path.join(W_FONT_DIR, "msyh.ttc")
+SMILEY_PATH = os.path.join(ROOT, "assets", "fonts", "SmileySans.woff2")
+SUB600_PATH = os.path.join(W_FONT_DIR, "msyhbd.ttc")
 
 CINNABAR = (180, 50, 39)
 CINNABAR_DEEP = (140, 31, 23)
@@ -378,29 +380,110 @@ def render_card(text, me="", theme="paper", w=1080, h=1440):
     return img
 
 
-def render_og():
-    W, H = 1200, 630
-    img = paper_bg(W)
-    # extend paper_bg to WxH properly (paper_bg creates WxW square) -> compose manually
-    base = Image.new("RGB", (W, H), PAPER)
-    noise = Image.effect_noise((W, H), 24).convert("RGB")
-    img = Image.blend(base, noise, 0.05)
+def render_glaze_sample(word, ink_rgb, fill_rgb, line_rgb, size=720):
+    s = size / 1024.0
+    grad = Image.new("L", (128, 128))
+    gp = grad.load()
+    for yy in range(128):
+        for xx in range(128):
+            t = (xx * 0.423 + yy * 0.906) / (128 * 1.33)
+            t = max(0.0, min(1.0, (t - 0.12) / 0.88))
+            gp[xx, yy] = int(t * 255)
+    grad = grad.resize((size, size), Image.BICUBIC)
+    img = Image.composite(Image.new("RGB", (size, size), fill_rgb), Image.new("RGB", (size, size), (255, 255, 255)), grad)
     d = ImageDraw.Draw(img)
 
-    # Right showcase mark card (red round mark 500x500)
-    mark = render_mark("杨眉吐气", "杨", "round", size=560).resize((500, 500), Image.LANCZOS)
-    mask = Image.new("L", (500, 500), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 499, 499], radius=26, fill=255)
-    img.paste(mark, (648, 65), mask)
+    # ghost "27"
+    ghost_c = (214, 231, 255) if ink_rgb == (29, 78, 216) else (250, 213, 229)
+    d.text((940 * s, 940 * s), "27", font=font(SMILEY_PATH, 280 * s), fill=ghost_c, anchor="rs")
 
-    draw_tracked(d, 96, 110, "2027 · 丁未羊年", font(SERIF_PATH, 26), CINNABAR, 4, anchor="lm")
-    ftitle = font(SERIF_PATH, 96)
-    d.text((92, 232), "新年体面局", font=ftitle, fill=INK, anchor="lm", stroke_width=2, stroke_fill=INK)
-    d.text((96, 336), "分寸刚好的拜年话", font=font(SERIF_PATH, 40), fill=CINNABAR, anchor="lm")
-    d.text((96, 402), "姓氏字标 · 红包封面蹲点日历", font=font(SANS_PATH, 28), fill=(77, 68, 60), anchor="lm")
-    d.line([(96, 466), (540, 466)], fill=(204, 180, 132), width=2)
-    d.text((96, 508), "纯模板排版 · 无 AI 水印 · 字体可商用", font=font(SANS_PATH, 24), fill=MUTED, anchor="lm")
-    img = draw_seal(img, 384, 80, 58, "吉", "white")
+    d.rounded_rectangle([44 * s, 44 * s, 980 * s, 980 * s], radius=64 * s, outline=line_rgb, width=max(2, int(3 * s)))
+
+    label = "2027 丁未羊年"
+    f_lab = font(SUB600_PATH, 30 * s)
+    tw = tracked_size(d, label, f_lab, 0)
+    pw = tw + 82 * s
+    px = (size - pw) / 2
+    py = 108 * s
+    ph = 64 * s
+    d.rounded_rectangle([px, py, px + pw, py + ph], radius=ph / 2, fill=(255, 255, 255), outline=line_rgb, width=max(1, int(2 * s)))
+    dot_c = (96, 165, 250) if ink_rgb == (29, 78, 216) else (240, 122, 166)
+    r = 7 * s
+    cx_dot = px + 32 * s
+    d.ellipse([cx_dot - r, py + ph / 2 - r, cx_dot + r, py + ph / 2 + r], fill=dot_c)
+    draw_tracked(d, px + 52 * s, py + ph / 2 + 1 * s, label, f_lab, ink_rgb, 0, anchor="lm")
+
+    f = font(SMILEY_PATH, 224 * s)
+    pos = [(330, 366 + 12), (694, 366 + 12), (330, 658 + 12), (694, 658 + 12)]
+    chars = list(word)
+    for i in range(4):
+        d.text((pos[i][0] * s, pos[i][1] * s), chars[i], font=f, fill=ink_rgb, anchor="mm")
+
+    bottom_txt = "平安喜乐 · 万事顺遂"
+    fb = font(SUB600_PATH, 32 * s)
+    bw = tracked_size(d, bottom_txt, fb, 4 * s)
+    d.rounded_rectangle([512 * s - bw / 2 - 12 * s, (820 - 21) * s, 512 * s + bw / 2 + 12 * s, (820 + 1) * s], radius=6 * s, fill=(250, 220, 122))
+    draw_tracked(d, 512 * s, 830 * s, bottom_txt, fb, (68, 78, 107), 4 * s)
+    draw_tracked(d, 512 * s, 898 * s, "丁未 · 羊年纳福", font(SMILEY_PATH, 34 * s), ink_rgb, 3 * s)
+    return img
+
+
+def render_og():
+    W, H = 1200, 630
+    base = Image.new("RGB", (W, H), (250, 251, 255))
+    # soft radial glows
+    def glow_layer(cx, cy, radius, color):
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        small = 64
+        m = Image.new("L", (small, small))
+        mp = m.load()
+        for yy in range(small):
+            for xx in range(small):
+                dd = math.hypot(xx - small / 2, yy - small / 2) / (small / 2)
+                mp[xx, yy] = int(255 * max(0.0, 1 - dd) ** 1.5)
+        m = m.resize((int(radius * 2), int(radius * 2)), Image.BICUBIC)
+        patch = Image.new("RGBA", m.size, color + (110,))
+        patch.putalpha(m.point(lambda v: int(v * 0.45)))
+        layer.paste(patch, (int(cx - radius), int(cy - radius)), patch)
+        return layer
+    rgba = base.convert("RGBA")
+    for (cx, cy, rr, col) in [(980, 60, 460, (147, 197, 253)), (180, 90, 380, (251, 207, 232)), (560, 320, 320, (167, 243, 208))]:
+        g = glow_layer(cx, cy, rr, col)
+        rgba.alpha_composite(g)
+    img = rgba.convert("RGB")
+    d = ImageDraw.Draw(img)
+
+    # right pastel glaze card preview
+    mark = render_mark("杨眉吐气", "杨", "round", size=640).resize((430, 430), Image.LANCZOS)
+    mask = Image.new("L", (430, 430), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 429, 429], radius=38, fill=255)
+    # shadow
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([702, 112, 1132, 542], radius=38, fill=(37, 99, 235, 32))
+    sh = sh.filter(ImageFilter.GaussianBlur(18))
+    img = Image.alpha_composite(img.convert("RGBA"), sh).convert("RGB")
+    img.paste(mark, (688, 88), mask)
+    d = ImageDraw.Draw(img)
+
+    # eyebrow
+    d.text((86, 106), "2027 · 丁未羊年 · SPRING FESTIVAL TOOLKIT", font=font(r"C:\Windows\Fonts\msyh.ttc", 20), fill=(29, 78, 216), anchor="lm")
+
+    ftitle = font(r"C:\Windows\Fonts\msyhbd.ttc", 88)
+    d.text((82, 206), "拜年得体面，", font=ftitle, fill=(22, 28, 51), anchor="lm")
+    # line 2 with yellow highlight behind 心意
+    x2 = 82
+    pre = "出手有"
+    d.text((x2, 312), pre, font=ftitle, fill=(22, 28, 51), anchor="lm")
+    x_pre = d.textlength(pre, font=ftitle)
+    w_heart = d.textlength("心意", font=ftitle)
+    d.rounded_rectangle([x2 + x_pre - 8, 320, x2 + x_pre + w_heart + 8, 356], radius=10, fill=(246, 202, 69))
+    d.text((x2 + x_pre, 312), "心意", font=ftitle, fill=(22, 28, 51), anchor="lm")
+    d.text((x2 + x_pre + w_heart, 312), "。", font=ftitle, fill=(22, 28, 51), anchor="lm")
+
+    d.text((86, 416), "分寸话术定制 · 姓氏谐音字标 · 红包封面日历", font=font(r"C:\Windows\Fonts\msyh.ttc", 26), fill=(68, 78, 107), anchor="lm")
+    # blue pill CTA
+    d.rounded_rectangle([86, 478, 332, 538], radius=30, fill=(37, 99, 235))
+    d.text((209, 508), "免费使用 · 无 AI 水印", font=font(r"C:\Windows\Fonts\msyh.ttc", 23), fill=(255, 255, 255), anchor="mm")
     img.save(os.path.join(OUT_DIR, "og-cover.jpg"), "JPEG", quality=90)
 
 
@@ -450,9 +533,11 @@ def main():
         img.save(os.path.join(OUT_DIR, "marks", f"{slug}.jpg"), "JPEG", quality=87)
         manifest[s] = {"slug": slug, "word": word}
 
-    # Sample 4 templates for Yang
+    # Sample 6 templates for Yang
     for tpl in ["round", "seal", "initial", "classic"]:
         render_mark("杨眉吐气", "杨", tpl, size=720).save(os.path.join(OUT_DIR, "samples", f"yang-{tpl}.jpg"), "JPEG", quality=88)
+    render_glaze_sample("杨眉吐气", (29, 78, 216), (234, 242, 255), (207, 225, 255)).save(os.path.join(OUT_DIR, "samples", "yang-glaze-blue.jpg"), "JPEG", quality=88)
+    render_glaze_sample("杨眉吐气", (190, 43, 98), (255, 234, 242), (251, 207, 224)).save(os.path.join(OUT_DIR, "samples", "yang-glaze-rose.jpg"), "JPEG", quality=88)
 
     card_text = "谢谢你这一年的指点，让我少走了很多弯路。新春愿你少些操劳，多些从容，家人安康，万事顺遂。"
     render_card(card_text, me="林晓", theme="paper", w=750, h=1000).save(os.path.join(OUT_DIR, "samples", "card-paper.jpg"), "JPEG", quality=88)
@@ -460,8 +545,6 @@ def main():
 
     render_og()
 
-    with open(os.path.join(ROOT, "scripts", "preview-manifest.json"), "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, indent=1)
     print(f"previews generated for {len(manifest)} surnames + 4 templates + 2 cards + og-cover")
 
 
