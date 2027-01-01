@@ -1,0 +1,11 @@
+{
+  "name": "spring-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "新年体面局：2027 拜年话术 + 姓氏字标 + 红包封面蹲点日历（纯静态 SEO/GEO 站）",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "previews": "python scripts/make_previews.py",
+    "serve": "node scripts/serve.mjs"
+  }
+}
